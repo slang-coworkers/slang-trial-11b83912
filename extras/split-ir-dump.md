@@ -42,7 +42,7 @@ This creates a directory `dump-000/` (or `dump-001/`, etc.) containing:
 
 - `000-INDEX.txt` - Overview of all sections with line counts
 - `001-LOWER-TO-IR.txt` - Initial IR generation
-- `002-AFTER-fixEntryPointCallsites.txt` - After first pass
+- `002-AFTER-translateEntryPointInParamToBorrow.txt` - After first pass
 - `003-AFTER-replaceGlobalConstants.txt` - After second pass
 - ... (one file per compilation stage)
 
@@ -51,14 +51,14 @@ This creates a directory `dump-000/` (or `dump-001/`, etc.) containing:
 You can now ask an LLM to read specific sections:
 
 ```
-Read dump-000/032-AFTER-lowerGenerics.txt and explain what changed
+Read dump-000/014-AFTER-specializeModule.txt and explain what changed
 ```
 
 Or compare sections:
 
 ```
-Compare dump-000/031-AFTER-checkGetStringHashInsts.txt
-with dump-000/032-AFTER-lowerGenerics.txt and show what changed
+Compare dump-000/013-AFTER-diagnoseCircularConformances.txt
+with dump-000/014-AFTER-specializeModule.txt and show what changed
 ```
 
 ## Output Format
@@ -66,8 +66,8 @@ with dump-000/032-AFTER-lowerGenerics.txt and show what changed
 Each section file contains:
 
 ```
-# Section: AFTER-lowerGenerics:
-# Original section number: 32
+# Section: AFTER specializeModule:
+# Original section number: 14
 #======================================================================
 
 [IR content here...]
@@ -79,12 +79,12 @@ The index file (`000-INDEX.txt`) provides a quick overview:
 IR Dump Section Index
 ======================================================================
 Source file: test.dump
-Total sections: 72
+Total sections: 81
 
 Sections:
 ----------------------------------------------------------------------
-  1. 001-LOWER-TO-IR.txt                                (   33 lines)
-  2. 002-AFTER-fixEntryPointCallsites.txt               (   60 lines)
+  1. 001-LOWER-TO-IR.txt                                (  739 lines)
+  2. 002-AFTER-translateEntryPointInParamToBorrow.txt   (  992 lines)
   ...
 ```
 
@@ -113,34 +113,34 @@ slangc.exe -dump-ir -target spirv-asm -o tmp.spv test.slang | python extras/spli
 Dumps IR only before the specified pass. Can be specified multiple times for different passes.
 
 ```bash
-# Dump IR before the lowerGenerics pass
-slangc.exe -dump-ir-before lowerGenerics -target spirv-asm -o tmp.spv test.slang > before.dump
+# Dump IR before the specializeModule pass (the pass that lowers generics and existentials)
+slangc.exe -dump-ir-before specializeModule -target spirv-asm -o tmp.spv test.slang > before.dump
 
 # Dump before multiple passes (useful with split script)
-slangc.exe -dump-ir-before lowerGenerics -dump-ir-before eliminateDeadCode -target spirv-asm -o tmp.spv test.slang | python extras/split-ir-dump.py
+slangc.exe -dump-ir-before specializeModule -dump-ir-before eliminateDeadCode -target spirv-asm -o tmp.spv test.slang | python extras/split-ir-dump.py
 ```
 
 ### `-dump-ir-after <pass-name>`
 Dumps IR only after the specified pass. Can be specified multiple times for different passes.
 
 ```bash
-# Dump IR after the lowerGenerics pass
-slangc.exe -dump-ir-after lowerGenerics -target spirv-asm -o tmp.spv test.slang > after.dump
+# Dump IR after the specializeModule pass
+slangc.exe -dump-ir-after specializeModule -target spirv-asm -o tmp.spv test.slang > after.dump
 
 # Dump after multiple passes (useful with split script)
-slangc.exe -dump-ir-after lowerGenerics -dump-ir-after eliminateDeadCode -target spirv-asm -o tmp.spv test.slang | python extras/split-ir-dump.py
+slangc.exe -dump-ir-after specializeModule -dump-ir-after eliminateDeadCode -target spirv-asm -o tmp.spv test.slang | python extras/split-ir-dump.py
 ```
 
 ### Combining Options
 You can combine `-dump-ir-before` and `-dump-ir-after` to dump IR around specific passes:
 
 ```bash
-# Dump IR before and after lowerGenerics to see exactly what it does
+# Dump IR before and after specializeModule to see exactly what it does
 # For just 2 sections, save directly to file instead of using split script
-slangc.exe -dump-ir-before lowerGenerics -dump-ir-after lowerGenerics -target spirv-asm -o tmp.spv test.slang > lowerGenerics.dump
+slangc.exe -dump-ir-before specializeModule -dump-ir-after specializeModule -target spirv-asm -o tmp.spv test.slang > specializeModule.dump
 
 # For multiple passes, use split script
-slangc.exe -dump-ir-before lowerGenerics -dump-ir-after lowerGenerics -dump-ir-before eliminateDeadCode -dump-ir-after eliminateDeadCode -target spirv-asm -o tmp.spv test.slang | python extras/split-ir-dump.py
+slangc.exe -dump-ir-before specializeModule -dump-ir-after specializeModule -dump-ir-before eliminateDeadCode -dump-ir-after eliminateDeadCode -target spirv-asm -o tmp.spv test.slang | python extras/split-ir-dump.py
 ```
 
 **Tip**: Use selective dumping with `-dump-ir-before` and `-dump-ir-after` when you already know which pass is problematic. For just 1-2 passes, save directly to a file. For multiple passes, pipe to `split-ir-dump.py`.
@@ -163,7 +163,7 @@ If you already know which pass to investigate:
 
 1. Use selective dumping to see only that pass:
    ```bash
-   slangc.exe -dump-ir-before lowerGenerics -dump-ir-after lowerGenerics -target spirv-asm -o tmp.spv test.slang > lowerGenerics.dump
+   slangc.exe -dump-ir-before specializeModule -dump-ir-after specializeModule -target spirv-asm -o tmp.spv test.slang > specializeModule.dump
    ```
 2. The dump contains only 2 sections: BEFORE and AFTER the pass
 3. Search for `### BEFORE` and `### AFTER` to compare the IR before and after the pass
@@ -180,15 +180,15 @@ If you've already generated a full dump and want to find specific passes:
 
 ```bash
 # Search for the pass in the index
-grep -i "lowerGenerics" dump-000/000-INDEX.txt
+grep -i "specializeModule" dump-000/000-INDEX.txt
 
 # Read just that section
-cat dump-000/032-AFTER-lowerGenerics.txt
+cat dump-000/014-AFTER-specializeModule.txt
 ```
 
 **Better approach**: Use selective dumping from the start:
 ```bash
-slangc.exe -dump-ir-before lowerGenerics -dump-ir-after lowerGenerics -target spirv-asm -o tmp.spv test.slang > lowerGenerics.dump
+slangc.exe -dump-ir-before specializeModule -dump-ir-after specializeModule -target spirv-asm -o tmp.spv test.slang > specializeModule.dump
 ```
 
 ### Use with InstTrace
@@ -246,7 +246,7 @@ If you want to overwrite, manually delete the old directory first.
 
 ```bash
 # Method 1: Direct pipe (recommended)
-$ build/Debug/bin/slangc.exe -dump-ir -target spirv-asm -o tmp.spv tests/render/check-backend-support-on-ci.slang | python extras/split-ir-dump.py
+$ build/Debug/bin/slangc.exe -dump-ir -target spirv-asm -o tmp.spv test.slang | python extras/split-ir-dump.py
 Results saved to: dump-000/
 
 # Method 2: From file
@@ -259,15 +259,15 @@ $ cat dump-000/000-INDEX.txt
 IR Dump Section Index
 ======================================================================
 Source: stdin
-Total sections: 72
+Total sections: 81
 
 Sections:
 ----------------------------------------------------------------------
-  1. 001-LOWER-TO-IR.txt                                (   33 lines)
-  2. 002-AFTER-fixEntryPointCallsites.txt               (   60 lines)
+  1. 001-LOWER-TO-IR.txt                                (  739 lines)
+  2. 002-AFTER-translateEntryPointInParamToBorrow.txt   (  992 lines)
   ...
- 72. 072-AFTER-checkUnsupportedInst.txt                 (   50 lines)
+ 81. 081-AFTER-checkUnsupportedInst.txt                 (  266 lines)
 
 # Read a specific section
-$ cat dump-000/032-AFTER-lowerGenerics.txt
+$ cat dump-000/014-AFTER-specializeModule.txt
 ```

@@ -1065,11 +1065,11 @@ only the IR.
 - **Phase names for `-dump-ir-after`** — if you genuinely need a
   later snapshot (e.g. to observe what a specific IR pass produced),
   use `-dump-ir-after <passName>` and name the pass exactly as it
-  appears in `source/slang/slang-ir-*.cpp` (e.g. `lowerGenerics`).
-  Beware: legalization passes that depend on the active target are
-  internal; their snapshots are unstable across compiler revisions
-  and tests anchored to them tend to bit-rot. Prefer the final text
-  emit when available.
+  appears in `source/slang/ir-passes/slang-ir-*.cpp` (e.g.
+  `specializeModule`). Beware: legalization passes that depend on
+  the active target are internal; their snapshots are unstable
+  across compiler revisions and tests anchored to them tend to
+  bit-rot. Prefer the final text emit when available.
 
 #### Defeat the optimizer
 
