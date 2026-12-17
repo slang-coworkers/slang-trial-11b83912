@@ -498,8 +498,9 @@ wrong-method dispatch for any caller compiled against an older header.
 # Dump IR at every pass (use with -target and -o to avoid mixing output)
 slangc -dump-ir -target spirv-asm -o tmp.spv test.slang | python extras/split-ir-dump.py
 
-# Dump IR before/after a specific pass
-slangc -dump-ir-before lowerGenerics -dump-ir-after lowerGenerics -target spirv-asm -o tmp.spv test.slang > pass.dump
+# Dump IR before/after a specific pass (pass names are the C++ pass function names,
+# e.g. specializeModule — the pass that lowers generics and existentials)
+slangc -dump-ir-before specializeModule -dump-ir-after specializeModule -target spirv-asm -o tmp.spv test.slang > pass.dump
 ```
 
 - Always combine `-dump-ir` with `-target` (otherwise compilation stops early) and `-o <file>` (otherwise target code mixes with IR on stdout)
