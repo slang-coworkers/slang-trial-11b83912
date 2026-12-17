@@ -872,7 +872,6 @@ local insts = {
 							-- An integer type representing a witness table for targets where
 							-- witness tables are represented as integer IDs. This type is used
 							-- while generating dynamic dispatch code (see
-							-- slang-ir-specialize.cpp and
 							-- slang-ir-lower-dynamic-dispatch-insts.cpp) and will eventually
 							-- lower into an uint type.
 							struct_name = "WitnessTableIDType",
